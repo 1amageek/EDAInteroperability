@@ -87,8 +87,8 @@ struct XLSIRImporterTests {
     let source = """
     package unsupported
 
-    top fn multiply(input: bits[32]) -> bits[32] {
-      ret product.1: bits[32] = umul(input, input, id=1)
+    top fn partial_multiply(input: bits[32]) -> (bits[32], bits[32]) {
+      ret product.1: (bits[32], bits[32]) = umulp(input, input, id=1)
     }
     """
 
@@ -101,6 +101,31 @@ struct XLSIRImporterTests {
     } catch {
       Issue.record("Unexpected error: \(error)")
     }
+  }
+
+  @Test("external opcodes map to neutral canonical operation kinds")
+  func importsExtendedBitOperations() throws {
+    let source = """
+    package bit_operations
+
+    top fn transform(input: bits[8], mask: bits[8], amount: bits[3]) -> bits[1] {
+      combined.1: bits[8] = nand(input, mask, input, id=1)
+      shifted.2: bits[8] = shll(combined.1, amount, id=2)
+      reversed.3: bits[8] = reverse(shifted.2, id=3)
+      ret compared.4: bits[1] = ult(reversed.3, input, id=4)
+    }
+    """
+
+    let result = try XLSIRImporter().importIR(Data(source.utf8))
+    let function = try #require(result.design.functions.first)
+
+    #expect(function.nodes.map(\.operation.kind) == [
+      .bitwiseNand,
+      .shiftLeftLogical,
+      .reverseBits,
+      .unsignedLessThan,
+    ])
+    #expect(result.report.isSemanticallyComplete)
   }
 
   @Test("unresolved operands fail canonical validation")

@@ -22,7 +22,9 @@ semantics fail closed or remain explicitly represented as losses.
 `XLSInteroperability` imports the supported textual XLS IR subset into the external-independent
 `LogicDataflowDesign` model. Functions, fixed-width/tuple/array/token values, processes, state initialization,
 explicit and implicit state reads, next-state contracts, package-scoped channels, flow control, ordering
-strictness, FIFO policy, and send/receive operations retain canonical semantics. Unknown operations or
+strictness, FIFO policy, send/receive, arithmetic, variadic bitwise, reduction, comparison, shift,
+concatenation, and bit-reversal operations retain canonical semantics. `XLSOpcodeMapping` is the only layer
+that translates XLS opcode spellings into external-independent canonical operation identities. Unknown operations or
 attributes produce structured semantic losses and never publish a complete import.
 
 `OpenROADProcessInteroperability` is a separate host-only boundary. It accepts an explicit non-primary

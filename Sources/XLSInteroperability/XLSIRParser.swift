@@ -386,10 +386,8 @@ struct XLSIRParser {
     let type = try parseType()
     try expect("=")
     let operationName = try consumeIdentifier(role: "operation name")
-    guard let operationKind = LogicDataflowOperationKind(rawValue: operationName) else {
-      throw syntax("Operation name \(operationName) is invalid.")
-    }
-    if !LogicDataflowOperationKind.supportedCanonicalKinds.contains(operationKind) {
+    let operationKind = XLSOpcodeMapping.canonicalKind(for: operationName) ?? .unsupported
+    if operationKind == .unsupported {
       losses.append(XLSIRParserLoss(
         code: "xls-ir-unsupported-operation",
         message: "Operation \(operationName) has no canonical LogicDesign semantics.",
@@ -411,6 +409,7 @@ struct XLSIRParser {
             let value = try parseOperationAttribute(
               named: attributeName,
               operation: operationKind,
+              externalOperationName: operationName,
               resultType: type,
               owner: owner,
               nodeName: name
@@ -441,6 +440,7 @@ struct XLSIRParser {
   private mutating func parseOperationAttribute(
     named name: String,
     operation: LogicDataflowOperationKind,
+    externalOperationName: String,
     resultType: LogicDataflowType,
     owner: String,
     nodeName: String
@@ -464,7 +464,7 @@ struct XLSIRParser {
     if !supportedAttributes.contains(name) {
       losses.append(XLSIRParserLoss(
         code: "xls-ir-unsupported-operation-attribute",
-        message: "Attribute \(name) on \(operation.rawValue) has no canonical semantics.",
+        message: "Attribute \(name) on \(externalOperationName) has no canonical semantics.",
         sourcePath: "\(owner)/\(nodeName)/\(name)"
       ))
     }
