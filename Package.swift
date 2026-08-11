@@ -1,23 +1,11 @@
 // swift-tools-version: 6.3
 import PackageDescription
-import Foundation
 
-let workspaceRoot = URL(fileURLWithPath: #filePath)
-  .deletingLastPathComponent()
-  .deletingLastPathComponent()
-let isLSIWorkspace = FileManager.default.fileExists(
-  atPath: workspaceRoot.appendingPathComponent("docs/workspace-packages.json").path
-)
-
-func workspaceDependency(named name: String, revision: String) -> Package.Dependency {
-  let siblingManifest = workspaceRoot.appendingPathComponent(name).appendingPathComponent("Package.swift")
-  if isLSIWorkspace, FileManager.default.fileExists(atPath: siblingManifest.path) {
-    return .package(path: "../\(name)")
-  }
-  return .package(
-    url: "https://github.com/1amageek/\(name).git",
-    revision: revision
-  )
+func releasedDependency(named name: String, exactVersion: Version) -> Package.Dependency {
+    .package(
+        url: "https://github.com/1amageek/\(name).git",
+        exact: exactVersion
+    )
 }
 
 let package = Package(
@@ -41,25 +29,25 @@ let package = Package(
     ),
   ],
   dependencies: [
-    workspaceDependency(
+    releasedDependency(
       named: "CircuiteFoundation",
-      revision: "1dd75ecf2b8758c54c4e008ff5fd59e263cce0e6"
+      exactVersion: "26.812.0"
     ),
-    workspaceDependency(
+    releasedDependency(
       named: "LogicDesign",
-      revision: "1ad3b929412e9d459be45a7cb3a426d99aa9417b"
+      exactVersion: "26.812.0"
     ),
-    workspaceDependency(
+    releasedDependency(
       named: "DesignDatabase",
-      revision: "747275e3d40f3dffa050e703c7207ae18b237a63"
+      exactVersion: "26.812.1"
     ),
-    workspaceDependency(
+    releasedDependency(
       named: "PhysicalDesignEngine",
-      revision: "a3befb76dc3c5053a9636ccb8c0e8989a060dd98"
+      exactVersion: "26.812.0"
     ),
-    workspaceDependency(
+    releasedDependency(
       named: "SignoffToolSupport",
-      revision: "2c36104106bdfc8c279629c162c3ced9d7401328"
+      exactVersion: "26.812.0"
     ),
     .package(
       url: "https://github.com/1amageek/database-kit.git",
@@ -67,7 +55,7 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/1amageek/database-types.git",
-      from: "26.0730.0"
+      exact: "26.0730.0"
     ),
     .package(
       url: "https://github.com/1amageek/database-framework.git",
