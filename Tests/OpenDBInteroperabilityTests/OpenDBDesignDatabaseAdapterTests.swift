@@ -9,7 +9,7 @@ struct OpenDBDesignDatabaseAdapterTests {
   @Test
   func exactSnapshotRoundTripsThroughNeutralOpenDBDocument() async throws {
     let fixture = try makeFixture()
-    let first = try await NativeDesignDatabaseProvider().create(fixture.request)
+    let first = try await makeProvider(scopeLow: 1).create(fixture.request)
     let firstRoot = try await first.resolve(.named(.main))
     let created = try await first.withTransaction(
       from: firstRoot,
@@ -29,7 +29,7 @@ struct OpenDBDesignDatabaseAdapterTests {
     #expect(exported.report.isSemanticallyComplete)
     #expect(exported.document.sourceRevision == created.candidateRevision)
 
-    let second = try await NativeDesignDatabaseProvider().create(fixture.request)
+    let second = try await makeProvider(scopeLow: 2).create(fixture.request)
     let secondRoot = try await second.resolve(.named(.main))
     let secondSnapshot = try await second.snapshot(at: secondRoot)
     let plan = try adapter.prepareImport(
@@ -56,7 +56,7 @@ struct OpenDBDesignDatabaseAdapterTests {
   @Test
   func unknownPropertyFailsBeforeTransactionMutation() async throws {
     let fixture = try makeFixture()
-    let database = try await NativeDesignDatabaseProvider().create(fixture.request)
+    let database = try await makeProvider(scopeLow: 3).create(fixture.request)
     let root = try await database.resolve(.named(.main))
     let scope = try ContentDigest(
       algorithm: .sha256,
@@ -89,7 +89,7 @@ struct OpenDBDesignDatabaseAdapterTests {
   @Test
   func incompatibleMappedValueFailsDuringPreflight() async throws {
     let fixture = try makeFixture()
-    let database = try await NativeDesignDatabaseProvider().create(fixture.request)
+    let database = try await makeProvider(scopeLow: 4).create(fixture.request)
     let root = try await database.resolve(.named(.main))
     let snapshot = try await database.snapshot(at: root)
     let scope = try ContentDigest(
@@ -157,7 +157,7 @@ struct OpenDBDesignDatabaseAdapterTests {
       facet: facet,
       kind: kind,
       nameField: nameField,
-      request: DesignDatabaseCreateRequest(
+      request: DesignReferenceDatabaseCreateRequest(
         schemas: [schema],
         capabilities: try DesignCapabilitySet([])
       ),
@@ -165,11 +165,26 @@ struct OpenDBDesignDatabaseAdapterTests {
     )
   }
 
+  private func makeProvider(
+    scopeLow: UInt64
+  ) throws -> NativeDesignDatabaseProvider {
+    let subjectScopeID = try DesignAuthorizationSubjectScopeID(
+      high: 0x4f50454e4442,
+      low: scopeLow
+    )
+    return NativeDesignDatabaseProvider(
+      authorizationSubjectScopeID: subjectScopeID,
+      grantedAuthorization: DesignDatabaseAuthorizationGrantSet(
+        DesignDatabaseAuthorizationGrant.allCases
+      )
+    )
+  }
+
   private struct Fixture: Sendable {
     let facet: DesignFacetID
     let kind: DesignEntityKindID
     let nameField: DesignFieldID
-    let request: DesignDatabaseCreateRequest
+    let request: DesignReferenceDatabaseCreateRequest
     let mapping: OpenDBSchemaMapping
   }
 }

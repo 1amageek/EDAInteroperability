@@ -6,7 +6,7 @@ public struct OpenDBDesignDatabaseAdapter: Sendable {
   public init() {}
 
   public func export(
-    snapshot: DesignReadSnapshot,
+    snapshot: DesignReferenceReadSnapshot,
     mapping: OpenDBSchemaMapping,
     requiresSemanticCompleteness: Bool = true
   ) throws(OpenDBInteroperabilityError) -> OpenDBExport {
@@ -117,7 +117,7 @@ public struct OpenDBDesignDatabaseAdapter: Sendable {
 
   public func prepareImport(
     _ document: OpenDBDocument,
-    into destination: DesignReadSnapshot,
+    into destination: DesignReferenceReadSnapshot,
     mapping: OpenDBSchemaMapping,
     requiresSemanticCompleteness: Bool = true
   ) throws(OpenDBInteroperabilityError) -> OpenDBImportPlan {

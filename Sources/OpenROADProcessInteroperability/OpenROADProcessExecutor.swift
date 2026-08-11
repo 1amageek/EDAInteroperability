@@ -1,4 +1,7 @@
 import CircuiteFoundation
+import CircuiteFoundationCrypto
+import CircuiteFoundationFileSystem
+import CircuiteFoundationFoundation
 import Foundation
 import OpenROADInteroperability
 import SignoffToolSupport
@@ -31,10 +34,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       .standardizedFileURL
     try createRunDirectory(runDirectoryURL)
 
-    let initialReferences = try makeInputReferences(
-      request: request,
-      executableProducer: nil
-    )
+    let initialReferences = try makeInputReferences(request: request)
     let executableDigest = initialReferences[0].digest
 
     let versionStdoutURL = runDirectoryURL.appendingPathComponent("version.stdout.log")
@@ -66,8 +66,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     let adapter = try makeAdapterIdentity()
     try verifyExecutableDigest(
       request.executableURL,
-      expected: executableDigest,
-      producer: tool
+      expected: executableDigest
     )
 
     let outputDEFURL = runDirectoryURL.appendingPathComponent("openroad-output.def")
@@ -78,8 +77,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       driverURL,
       role: .input,
       kind: .request,
-      format: .text,
-      producer: adapter
+      format: .text
     )
 
     let startedAt = Date()
@@ -111,16 +109,14 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     try verifyUnchangedInputs(
       request: request,
       initialReferences: initialReferences,
-      executableDigest: executableDigest,
-      tool: tool
+      executableDigest: executableDigest
     )
 
     let outputReferenceBeforeImport = try reference(
       outputDEFURL,
       role: .output,
       kind: .layout,
-      format: .def,
-      producer: tool
+      format: .def
     )
     let outputData: Data
     do {
@@ -149,8 +145,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       driverURL,
       role: .input,
       kind: .request,
-      format: .text,
-      producer: adapter
+      format: .text
     )
     guard finalDriverReference.digest == driverReference.digest,
           finalDriverReference.byteCount == driverReference.byteCount else {
@@ -160,20 +155,19 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       outputDEFURL,
       role: .output,
       kind: .layout,
-      format: .def,
-      producer: tool
+      format: .def
     )
     guard outputReferenceAfterImport.digest == outputReferenceBeforeImport.digest,
           outputReferenceAfterImport.byteCount == outputReferenceBeforeImport.byteCount else {
       throw OpenROADProcessInteroperabilityError.outputChangedDuringImport(outputDEFURL.path)
     }
-    let stableInputs = try makeInputReferences(request: request, executableProducer: tool)
+    let stableInputs = try makeInputReferences(request: request)
       + [finalDriverReference]
     let outputArtifacts = try [
-      reference(versionStdoutURL, role: .output, kind: .log, format: .text, producer: tool),
-      reference(versionStderrURL, role: .output, kind: .log, format: .text, producer: tool),
-      reference(stdoutURL, role: .output, kind: .log, format: .text, producer: tool),
-      reference(stderrURL, role: .output, kind: .log, format: .text, producer: tool),
+      reference(versionStdoutURL, role: .output, kind: .log, format: .text),
+      reference(versionStderrURL, role: .output, kind: .log, format: .text),
+      reference(stdoutURL, role: .output, kind: .log, format: .text),
+      reference(stderrURL, role: .output, kind: .log, format: .text),
       outputReferenceAfterImport,
     ]
     let provenance = try makeProvenance(
@@ -429,38 +423,33 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
   }
 
   private func makeInputReferences(
-    request: OpenROADProcessRequest,
-    executableProducer: ProducerIdentity?
+    request: OpenROADProcessRequest
   ) throws -> [ArtifactReference] {
     var references = [try reference(
       request.executableURL,
       role: .input,
       kind: .other,
-      format: .unknown,
-      producer: executableProducer
+      format: .unknown
     )]
     references.append(try reference(
       request.technologyLEFURL,
       role: .input,
       kind: .technology,
-      format: .lef,
-      producer: nil
+      format: .lef
     ))
     for libraryURL in request.libraryLEFURLs {
       references.append(try reference(
         libraryURL,
         role: .input,
         kind: .technology,
-        format: .lef,
-        producer: nil
+        format: .lef
       ))
     }
     references.append(try reference(
       request.inputDEFURL,
       role: .input,
       kind: .layout,
-      format: .def,
-      producer: nil
+      format: .def
     ))
     return references
   }
@@ -469,8 +458,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     _ url: URL,
     role: ArtifactRole,
     kind: ArtifactKind,
-    format: ArtifactFormat,
-    producer: ProducerIdentity?
+    format: ArtifactFormat
   ) throws -> ArtifactReference {
     do {
       return try artifactReferencer.reference(
@@ -480,8 +468,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
           kind: kind,
           format: format
         ),
-        relativeTo: nil,
-        producer: producer
+        relativeTo: nil
       )
     } catch {
       throw OpenROADProcessInteroperabilityError.artifactFailure(error.localizedDescription)
@@ -490,15 +477,13 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
 
   private func verifyExecutableDigest(
     _ executableURL: URL,
-    expected: ContentDigest,
-    producer: ProducerIdentity
+    expected: ContentDigest
   ) throws {
     let observed = try reference(
       executableURL,
       role: .input,
       kind: .other,
-      format: .unknown,
-      producer: producer
+      format: .unknown
     )
     guard observed.digest == expected else {
       throw OpenROADProcessInteroperabilityError.executableChangedDuringExecution(
@@ -510,10 +495,9 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
   private func verifyUnchangedInputs(
     request: OpenROADProcessRequest,
     initialReferences: [ArtifactReference],
-    executableDigest: ContentDigest,
-    tool: ProducerIdentity
+    executableDigest: ContentDigest
   ) throws {
-    let finalReferences = try makeInputReferences(request: request, executableProducer: tool)
+    let finalReferences = try makeInputReferences(request: request)
     guard finalReferences[0].digest == executableDigest else {
       throw OpenROADProcessInteroperabilityError.executableChangedDuringExecution(
         request.executableURL.path
@@ -524,10 +508,16 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       let final = finalReferences[index]
       guard initial.digest == final.digest, initial.byteCount == final.byteCount else {
         throw OpenROADProcessInteroperabilityError.inputChangedDuringExecution(
-          final.locator.location.value
+          inputURLs(request)[index].path(percentEncoded: false)
         )
       }
     }
+  }
+
+  private func inputURLs(_ request: OpenROADProcessRequest) -> [URL] {
+    [request.executableURL, request.technologyLEFURL]
+      + request.libraryLEFURLs
+      + [request.inputDEFURL]
   }
 
   private func makeProvenance(

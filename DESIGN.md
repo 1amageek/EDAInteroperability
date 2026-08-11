@@ -31,6 +31,10 @@ Actual XLS runtime and OpenDB C++ bindings remain outside the pure adapters. Ope
 isolated in the host-only process target and depends on `SignoffToolSupport`; it is never imported by a
 canonical package. Tool health, corpus qualification, and trust decisions remain owned by `ToolQualification`.
 
+The OpenDB bridge owns `.odb` conversion, C ABI exposure, OID scope, OID retention, and OpenDB property semantics.
+When these mappings are persisted, the bridge registers an interoperability-owned compatibility facet through
+ordinary DesignDatabase schema and index contracts. DesignDatabase Core does not name or interpret OpenDB types.
+
 The OpenROAD process target intentionally exposes only a standard-artifact round trip. Stage-specific placement,
 CTS, and routing requests must be introduced as typed domain mappings after their semantic and differential
 evidence contracts are defined; arbitrary Tcl is not a public API.

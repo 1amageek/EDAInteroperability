@@ -7,6 +7,8 @@ ecosystems. It does not define canonical design state and no canonical package d
 flowchart BT
   XLS["XLSInteroperability"] --> Logic["LogicIR"]
   OpenDB["OpenDBInteroperability"] --> Database["DesignDatabaseCore"]
+  OpenDBSchema["OpenDBDesignDatabaseSchema"] --> Database
+  OpenDBRuntime["OpenDBDesignDatabaseRuntimeAdapter"] --> OpenDBSchema
   OpenROAD["OpenROADInteroperability"] --> Physical["PhysicalDesignCore"]
   OpenROADProcess["OpenROADProcessInteroperability\nhost-only"] --> OpenROAD
   OpenROADProcess --> ProcessSupport["SignoffToolSupport"]
@@ -18,6 +20,12 @@ flowchart BT
 External systems may be selected only for compatibility, oracle comparison, or benchmarking. Native LSI
 implementations remain primary. Every conversion returns a structured `InteroperabilityReport`; unsupported
 semantics fail closed or remain explicitly represented as losses.
+
+The OpenDB DesignDatabase contribution is compatibility-only. It persists source-scope/OID bindings to
+canonical facet, object identity, and exact object-content digest. It does not persist an OpenDB object payload,
+replace a canonical domain facet, or grant an external backend authority over a reference.
+Its neutral mapping and exact-candidate integration paths are behaviorally tested, and Xcircuite composes the
+contribution without exposing it as a canonical mutation capability.
 
 `XLSInteroperability` imports the supported textual XLS IR subset into the external-independent
 `LogicDataflowDesign` model. Functions, fixed-width/tuple/array/token values, processes, state initialization,
