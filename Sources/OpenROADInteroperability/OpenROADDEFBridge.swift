@@ -84,7 +84,9 @@ public struct OpenROADDEFBridge: Sendable {
     } catch {
       throw .digestFailure(error.localizedDescription)
     }
-    let data = Data(PhysicalDesignDEFWriter().write(snapshot).utf8)
+    let data: Data
+    do { data = Data(try PhysicalDesignDEFWriter().write(snapshot).utf8) }
+    catch { throw .invalidSnapshot(String(describing: error)) }
     let defDigest: ContentDigest
     do {
       defDigest = try SHA256ContentDigester().digest(data: data, using: .sha256)

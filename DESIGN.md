@@ -27,6 +27,12 @@ dataflow/process/channel value graph and its validator. Import normalizes implic
 explicit canonical nodes, retains exact source and canonical digests, and fails closed on unsupported operations,
 attributes, unresolved SSA values, invalid state transitions, or channel contract mismatches.
 
+Physical DEF export delegates validation and serialization to PhysicalDesignCore.
+Its typed serialization failures become `OpenROADInteroperabilityError.invalidSnapshot`,
+including missing die and unresolved source-bound geometry. An optional semantic-loss
+report cannot permit fabrication of required geometry. Cell fixtures retain explicit
+physical dimensions; the bridge does not invent them.
+
 Actual XLS runtime and OpenDB C++ bindings remain outside the pure adapters. OpenROAD process execution is
 isolated in the host-only process target and depends on `SignoffToolSupport`; it is never imported by a
 canonical package. Tool health, corpus qualification, and trust decisions remain owned by `ToolQualification`.
