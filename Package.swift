@@ -41,7 +41,7 @@ let package = Package(
       named: "DesignDatabase",
       exactVersion: "26.812.1"
     ),
-    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "48214daf6f5d8eec4ac52f0999252420632aaec7"),
+    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "fcb99693a77af70aa994153f79ea493d26bf3b20"),
     releasedDependency(
       named: "SignoffToolSupport",
       exactVersion: "26.812.0"
