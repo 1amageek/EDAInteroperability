@@ -52,3 +52,16 @@ evidence contracts are defined; arbitrary Tcl is not a public API.
 - [XLS textual IR parser corpus](https://github.com/google/xls/blob/main/xls/ir/ir_parser_test.cc)
 - [OpenROAD application API](https://openroad.readthedocs.io/en/latest/main/src/README.html)
 - [OpenROAD command-line interface](https://openroad.readthedocs.io/en/latest/main/README2.html)
+
+## Exact PDK Identity Dependency Adoption
+
+[Package.swift](Package.swift) owns the exact revisions consumed by this package.
+This adoption consumes the updated PDKCore product directly or transitively.
+[Checked PDK identity values](../PDKKit/Sources/PDKCore/Identity/DESIGN.md)
+and their immutable schema-2 representation remain owned by the lower contract.
+Manifest discovery/exact loading remains owned by
+[PDKDiscovery](../PDKKit/Sources/PDKDiscovery/ManifestLoading/DESIGN.md).
+Transitive revisions must agree with the composing Xcircuite graph without overrides.
+This dependency change preserves this package's domain implementation; lower
+behavioral evidence and host identity/provenance tests establish the consumed
+contract, not process qualification or unexecuted domain test coverage.
