@@ -37,8 +37,8 @@ let package = Package(
       named: "LogicDesign",
       exactVersion: "26.812.0"
     ),
-    .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "78f1c2e28e804e7c750014827e9f18c88c2272e3"),
-    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "1b68b66aac0790d8c32258c924dc62c3a9c6723f"),
+    .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
+    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "abbac36c5fef6c87142b5a038d1f2dbbcc989fa1"),
     releasedDependency(
       named: "SignoffToolSupport",
       exactVersion: "26.812.0"
