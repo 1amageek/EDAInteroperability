@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 import PackageDescription
 
 func releasedDependency(named name: String, exactVersion: Version) -> Package.Dependency {
@@ -10,7 +10,7 @@ func releasedDependency(named name: String, exactVersion: Version) -> Package.De
 
 let package = Package(
   name: "EDAInteroperability",
-  platforms: [.macOS(.v26)],
+  platforms: [.macOS("27.0")],
   products: [
     .library(name: "XLSInteroperability", targets: ["XLSInteroperability"]),
     .library(name: "OpenDBInteroperability", targets: ["OpenDBInteroperability"]),
@@ -32,7 +32,7 @@ let package = Package(
     .package(url: "https://github.com/1amageek/CircuiteFoundation.git", revision: "ae88104c556f5802819713ed741f5b2fffffc2d9"),
     .package(url: "https://github.com/1amageek/LogicDesign.git", revision: "d13cebf1454e124a352f87186a22a70ef47d99a5"),
     .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
-    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "5af2c8932f2ab0c399f98e8725d68d8e0e06fb76"),
+    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "f3e293a3e688f49366d208a385ea25b254569570"),
     releasedDependency(
       named: "SignoffToolSupport",
       exactVersion: "26.812.0"
