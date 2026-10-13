@@ -32,7 +32,7 @@ let package = Package(
     .package(url: "https://github.com/1amageek/CircuiteFoundation.git", revision: "ae88104c556f5802819713ed741f5b2fffffc2d9"),
     .package(url: "https://github.com/1amageek/LogicDesign.git", revision: "46b75742992299b370cb7db742a579d4f21e9863"),
     .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
-    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "fb23d6b9a4198d78e82937edbc23d6a6f255d716"),
+    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "ca6d610012807c282e6787a7a4aee109f11ec877"),
     releasedDependency(
       named: "SignoffToolSupport",
       exactVersion: "26.812.0"
