@@ -1,6 +1,8 @@
+import SignoffToolSupport
+
 public protocol OpenROADProcessExecuting: Sendable {
   func execute(
     _ request: OpenROADProcessRequest,
-    cancellationCheck: (@Sendable () async throws -> Bool)?
+    control: TimedProcessControl?
   ) async throws -> OpenROADProcessResult
 }

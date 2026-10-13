@@ -2,6 +2,7 @@ import CircuiteFoundation
 import Foundation
 
 public struct OpenROADProcessRequest: Sendable {
+  public let maximumOutputDEFByteCount: UInt64
   public let executionPlan: InteroperabilityExecutionPlan
   public let executableURL: URL
   public let technologyLEFURL: URL
@@ -13,6 +14,7 @@ public struct OpenROADProcessRequest: Sendable {
   public let requiresSemanticCompleteness: Bool
 
   public init(
+    maximumOutputDEFByteCount: UInt64,
     executionPlan: InteroperabilityExecutionPlan,
     executableURL: URL,
     technologyLEFURL: URL,
@@ -23,6 +25,11 @@ public struct OpenROADProcessRequest: Sendable {
     environment: [String: String]? = nil,
     requiresSemanticCompleteness: Bool = true
   ) throws {
+    guard maximumOutputDEFByteCount > 0, maximumOutputDEFByteCount < UInt64(Int.max) else {
+      throw OpenROADProcessInteroperabilityError.invalidInput(
+        label: "output DEF byte budget", path: "configuration", reason: "A positive Int-representable bound is required.")
+    }
+    self.maximumOutputDEFByteCount = maximumOutputDEFByteCount
     guard executionPlan.backend == .external(.openROAD) else {
       throw OpenROADProcessInteroperabilityError.invalidExecutionPlan(
         "The process boundary accepts only the external OpenROAD backend."

@@ -70,11 +70,11 @@ public struct OpenDBDesignDatabaseAdapter: Sendable {
         }
         relations[relationName] = mappedTargets
       }
-      if !record.spatialEntries.isEmpty {
+      for index in record.spatialEntries.indices {
         losses.append(try loss(
           code: "opendb-unmapped-spatial-entry",
           message: "Generic OpenDB object exchange does not map canonical spatial entries.",
-          path: "entity/\(record.key.entityID)/spatial"
+          path: "entity/\(record.key.entityID)/spatial/\(index)"
         ))
       }
       do {

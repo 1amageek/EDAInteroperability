@@ -1,6 +1,13 @@
 import Foundation
+import CircuiteFoundation
+import SignoffToolSupport
 
 public enum OpenROADProcessInteroperabilityError: Error, Sendable, Equatable, LocalizedError {
+  case semanticLoss(InteroperabilityReport)
+  case resultRetentionFailed(phase: String, result: TimedProcessResult, stdoutPath: String, stderrPath: String, reason: String)
+  case runnerRefused(phase: String, cause: TimedProcessError)
+  case outputByteBudgetExceeded(limit: UInt64, requested: UInt64)
+  case ownedProcessFailure(phase: String, failure: TimedProcessFailure, stdoutPath: String, stderrPath: String, retentionFailure: String?)
   case invalidExecutionPlan(String)
   case invalidRunIdentifier(String)
   case invalidInput(label: String, path: String, reason: String)
@@ -26,6 +33,16 @@ public enum OpenROADProcessInteroperabilityError: Error, Sendable, Equatable, Lo
 
   public var errorDescription: String? {
     switch self {
+    case .semanticLoss(let report):
+      return "OpenROAD DEF reimport refused \(report.unmappedSemanticCount) semantic items."
+    case .resultRetentionFailed(let phase, let result, _, _, let reason):
+      return "OpenROAD \(phase) exit \(result.exitCode) log retention failed: \(reason)"
+    case .runnerRefused(let phase, let cause):
+      return "OpenROAD \(phase) runner refused: \(cause)"
+    case .outputByteBudgetExceeded(let limit, let requested):
+      return "OpenROAD output DEF exceeded byte budget \(limit): \(requested)"
+    case .ownedProcessFailure(let phase, let failure, _, _, let retentionFailure):
+      return "OpenROAD \(phase) process failed: \(failure.cause)" + (retentionFailure.map { "; \($0)" } ?? "")
     case .invalidExecutionPlan(let reason):
       return "Invalid OpenROAD execution plan: \(reason)"
     case .invalidRunIdentifier(let identifier):

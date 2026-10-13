@@ -45,33 +45,41 @@ public struct OpenROADDEFBridge: Sendable {
       ("fill", snapshot.fills.count),
       ("hotspot", snapshot.hotspots.count),
       ("antenna-repair", snapshot.antennaRepairs.count),
-      ("metadata", snapshot.metadata.count),
     ]
-    for (kind, count) in unsupportedCounts where count > 0 {
+    for (kind, count) in unsupportedCounts {
+      for index in 0..<count {
       losses.append(try loss(
         severity: .error,
         kind: .droppedProperty,
         code: "openroad-unmapped-\(kind)",
         message: "The supported DEF exchange subset does not preserve \(kind) state.",
-        path: "snapshot/\(kind)"
+        path: "snapshot/\(kind)/\(index)"
       ))
+      }
+    }
+    for key in snapshot.metadata.keys.sorted() {
+      losses.append(try loss(severity: .error, kind: .droppedProperty,
+        code: "openroad-unmapped-metadata", message: "DEF does not preserve canonical metadata.",
+        path: "snapshot/metadata/\(key)"))
     }
     if let state = snapshot.implementationState {
-      let unsupportedState: [(String, Bool)] = [
-        ("power-domains", !state.powerDomains.isEmpty),
-        ("placement-proof", state.placementProof != nil),
-        ("clock-route-constraints", !state.clockRouteConstraints.isEmpty),
-        ("routing-evidence", state.routingEvidence != nil),
-        ("repair-proofs", !state.repairProofs.isEmpty),
+      let unsupportedState: [(String, Int)] = [
+        ("power-domains", state.powerDomains.count),
+        ("placement-proof", state.placementProof == nil ? 0 : 1),
+        ("clock-route-constraints", state.clockRouteConstraints.count),
+        ("routing-evidence", state.routingEvidence == nil ? 0 : 1),
+        ("repair-proofs", state.repairProofs.count),
       ]
-      for (kind, present) in unsupportedState where present {
+      for (kind, count) in unsupportedState {
+        for index in 0..<count {
         losses.append(try loss(
           severity: .error,
           kind: .droppedProperty,
           code: "openroad-unmapped-implementation-\(kind)",
           message: "DEF is an exchange artifact and does not preserve canonical \(kind) evidence.",
-          path: "snapshot/implementation-state/\(kind)"
+          path: "snapshot/implementation-state/\(kind)/\(index)"
         ))
+        }
       }
     }
 

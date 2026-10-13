@@ -7,6 +7,33 @@ import Testing
 @Suite
 struct OpenDBDesignDatabaseAdapterTests {
   @Test
+  func eachSpatialEntryIsCountedAsDroppedSemantics() async throws {
+    let fixture = try makeFixture(spatial: true)
+    let database = try await makeProvider(scopeLow: 5).create(fixture.request)
+    let root = try await database.resolve(.named(.main))
+    let created = try await database.withTransaction(from: root, options: DesignTransactionOptions()) {
+      (transaction: inout DesignTransaction) throws(DesignDatabaseError) -> DesignEntityID in
+      let entity = try transaction.createEntity(facet: fixture.facet, kind: fixture.kind)
+      let key = DesignEntityKey(databaseID: root.databaseID, entityID: entity)
+      try transaction.setField(entity: key, field: fixture.nameField, value: .string("top"))
+      let bounds = try DesignIntegerBounds(minimumX: 0, minimumY: 0, maximumX: 10, maximumY: 10)
+      try transaction.replaceSpatialEntries(entity: key, entries: [
+        DesignSpatialEntry(container: entity, bounds: bounds),
+        DesignSpatialEntry(container: entity, bounds: bounds)])
+      return entity
+    }
+    let snapshot = try await database.snapshot(at: created.candidateRevision)
+    let exported = try OpenDBDesignDatabaseAdapter().export(snapshot: snapshot, mapping: fixture.mapping,
+      requiresSemanticCompleteness: false)
+    #expect(exported.report.unmappedSemanticCount == 2)
+    #expect(Set(exported.report.losses.compactMap(\.sourcePath)).count == 2)
+    #expect(throws: OpenDBInteroperabilityError.self) {
+      _ = try OpenDBDesignDatabaseAdapter().export(snapshot: snapshot, mapping: fixture.mapping)
+    }
+    try await database.close()
+  }
+
+  @Test
   func exactSnapshotRoundTripsThroughNeutralOpenDBDocument() async throws {
     let fixture = try makeFixture()
     let first = try await makeProvider(scopeLow: 1).create(fixture.request)
@@ -119,7 +146,7 @@ struct OpenDBDesignDatabaseAdapterTests {
     try await database.close()
   }
 
-  private func makeFixture() throws -> Fixture {
+  private func makeFixture(spatial: Bool = false) throws -> Fixture {
     let facet = try DesignFacetID(rawValue: "physical")
     let kind = try DesignEntityKindID(rawValue: "block")
     let nameField = try DesignFieldID(rawValue: "name")
@@ -143,7 +170,7 @@ struct OpenDBDesignDatabaseAdapterTests {
     let schema = try DesignFacetSchema(
       descriptor: descriptor,
       entities: [entity],
-      indexes: []
+      indexes: spatial ? [.spatial] : []
     )
     let mapping = try OpenDBSchemaMapping(objects: [
       try OpenDBObjectMapping(

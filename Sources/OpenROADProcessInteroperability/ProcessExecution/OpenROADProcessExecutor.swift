@@ -3,6 +3,7 @@ import CircuiteFoundationCrypto
 import CircuiteFoundationFileSystem
 import CircuiteFoundationFoundation
 import Foundation
+import Darwin
 import OpenROADInteroperability
 import SignoffToolSupport
 
@@ -13,7 +14,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
   private let bridge: any OpenROADDEFImporting
 
   public init(
-    processRunner: any TimedProcessRunning = TimedProcessRunner(),
+    processRunner: any TimedProcessRunning,
     artifactReferencer: any ArtifactReferencing = LocalArtifactReferencer(),
     digester: any ContentDigesting = SHA256ContentDigester(),
     bridge: any OpenROADDEFImporting = OpenROADDEFBridge()
@@ -26,7 +27,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
 
   public func execute(
     _ request: OpenROADProcessRequest,
-    cancellationCheck: (@Sendable () async throws -> Bool)? = nil
+    control: TimedProcessControl? = nil
   ) async throws -> OpenROADProcessResult {
     try validateInputs(request)
     let runDirectoryURL = request.outputDirectoryURL
@@ -44,13 +45,12 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       arguments: ["-version"],
       environment: request.environment,
       workingDirectoryURL: runDirectoryURL,
-      cancellationCheck: cancellationCheck,
+      control: control,
       phase: "version probe",
       stdoutURL: versionStdoutURL,
       stderrURL: versionStderrURL
     )
-    try write(versionResult.standardOutput, to: versionStdoutURL)
-    try write(versionResult.standardError, to: versionStderrURL)
+    try retainResult(versionResult, phase: "version probe", stdoutURL: versionStdoutURL, stderrURL: versionStderrURL)
     guard versionResult.exitCode == 0 else {
       throw OpenROADProcessInteroperabilityError.versionProbeFailed(
         exitCode: versionResult.exitCode,
@@ -89,14 +89,13 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
       arguments: executionArguments,
       environment: request.environment,
       workingDirectoryURL: runDirectoryURL,
-      cancellationCheck: cancellationCheck,
+      control: control,
       phase: "execution",
       stdoutURL: stdoutURL,
       stderrURL: stderrURL
     )
     let completedAt = Date()
-    try write(processResult.standardOutput, to: stdoutURL)
-    try write(processResult.standardError, to: stderrURL)
+    try retainResult(processResult, phase: "execution", stdoutURL: stdoutURL, stderrURL: stderrURL)
     guard processResult.exitCode == 0 else {
       throw OpenROADProcessInteroperabilityError.executionFailed(
         exitCode: processResult.exitCode,
@@ -104,7 +103,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
         stderrPath: stderrURL.path
       )
     }
-    try validateOutputDEF(outputDEFURL)
+    try validateOutputDEF(outputDEFURL, maximumByteCount: request.maximumOutputDEFByteCount)
 
     try verifyUnchangedInputs(
       request: request,
@@ -121,12 +120,18 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     let outputData: Data
     do {
       // Materialization occurs once at the canonical parser boundary; retained artifacts stay file-backed.
-      outputData = try Data(contentsOf: outputDEFURL, options: [.mappedIfSafe])
+      outputData = try readOutputDEF(outputDEFURL, maximumByteCount: request.maximumOutputDEFByteCount)
+    } catch let error as OpenROADProcessInteroperabilityError {
+      throw error
     } catch {
       throw OpenROADProcessInteroperabilityError.fileSystemFailure(
         path: outputDEFURL.path,
         reason: error.localizedDescription
       )
+    }
+    guard UInt64(outputData.count) == outputReferenceBeforeImport.byteCount,
+          try digester.digest(data: outputData, using: .sha256) == outputReferenceBeforeImport.digest else {
+      throw OpenROADProcessInteroperabilityError.outputChangedDuringImport(outputDEFURL.path)
     }
     let importedDesign: OpenROADDEFImport
     do {
@@ -135,6 +140,8 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
         outputRevision: nil,
         requiresSemanticCompleteness: request.requiresSemanticCompleteness
       )
+    } catch OpenROADInteroperabilityError.semanticLoss(let report) {
+      throw OpenROADProcessInteroperabilityError.semanticLoss(report)
     } catch {
       throw OpenROADProcessInteroperabilityError.interoperabilityFailure(
         error.localizedDescription
@@ -266,7 +273,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     }
   }
 
-  private func validateOutputDEF(_ url: URL) throws {
+  private func validateOutputDEF(_ url: URL, maximumByteCount: UInt64) throws {
     var isDirectory = ObjCBool(false)
     guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
           !isDirectory.boolValue else {
@@ -286,6 +293,31 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
           size.int64Value > 0 else {
       throw OpenROADProcessInteroperabilityError.outputMissing(url.path)
     }
+    guard size.uint64Value <= maximumByteCount else {
+      throw OpenROADProcessInteroperabilityError.outputByteBudgetExceeded(
+        limit: maximumByteCount, requested: size.uint64Value)
+    }
+  }
+
+  private func readOutputDEF(_ url: URL, maximumByteCount: UInt64) throws -> Data {
+    let file = try FileHandle(forReadingFrom: url)
+    let bytes: Data
+    do { bytes = try file.read(upToCount: Int(maximumByteCount) + 1) ?? Data() }
+    catch {
+      let primary = error
+      do { try file.close() }
+      catch {
+        throw OpenROADProcessInteroperabilityError.fileSystemFailure(
+          path: url.path, reason: "\(primary); close failed: \(error)")
+      }
+      throw primary
+    }
+    try file.close()
+    guard UInt64(bytes.count) <= maximumByteCount else {
+      throw OpenROADProcessInteroperabilityError.outputByteBudgetExceeded(
+        limit: maximumByteCount, requested: UInt64(bytes.count))
+    }
+    return bytes
   }
 
   private func validateTclPath(_ url: URL) throws {
@@ -297,20 +329,22 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
   }
 
   private func createRunDirectory(_ runDirectoryURL: URL) throws {
-    var isDirectory = ObjCBool(false)
-    if FileManager.default.fileExists(atPath: runDirectoryURL.path, isDirectory: &isDirectory) {
-      throw OpenROADProcessInteroperabilityError.outputScopeAlreadyExists(runDirectoryURL.path)
-    }
+    // The caller owns and keeps the parent directory stable; only leaf admission is atomic.
     do {
       try FileManager.default.createDirectory(
-        at: runDirectoryURL,
-        withIntermediateDirectories: true
-      )
+        at: runDirectoryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
     } catch {
       throw OpenROADProcessInteroperabilityError.fileSystemFailure(
-        path: runDirectoryURL.path,
-        reason: error.localizedDescription
-      )
+        path: runDirectoryURL.path, reason: error.localizedDescription)
+    }
+    let result = runDirectoryURL.path.withCString { Darwin.mkdir($0, S_IRWXU) }
+    guard result == 0 else {
+      let reason = errno
+      if reason == EEXIST {
+        throw OpenROADProcessInteroperabilityError.outputScopeAlreadyExists(runDirectoryURL.path)
+      }
+      throw OpenROADProcessInteroperabilityError.fileSystemFailure(
+        path: runDirectoryURL.path, reason: String(cString: strerror(reason)))
     }
   }
 
@@ -319,7 +353,7 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     arguments: [String],
     environment: [String: String]?,
     workingDirectoryURL: URL,
-    cancellationCheck: (@Sendable () async throws -> Bool)?,
+    control: TimedProcessControl?,
     phase: String,
     stdoutURL: URL,
     stderrURL: URL
@@ -332,57 +366,60 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
     do {
       return try await processRunner.run(
         process: process,
-        cancellationCheck: cancellationCheck
+        control: control
       )
     } catch let error as TimedProcessError {
-      let output = capturedOutput(error)
-      try write(output.standardOutput, to: stdoutURL)
-      try write(output.standardError, to: stderrURL)
-      throw OpenROADProcessInteroperabilityError.processRunnerFailure(
-        phase: phase,
-        reason: error.localizedDescription,
-        stdoutPath: stdoutURL.path,
-        stderrPath: stderrURL.path
-      )
+      if case .executionFailed(let failure) = error {
+        let retentionFailure = retainFailureOutput(failure, stdoutURL: stdoutURL, stderrURL: stderrURL)
+        throw OpenROADProcessInteroperabilityError.ownedProcessFailure(
+          phase: phase, failure: failure, stdoutPath: stdoutURL.path,
+          stderrPath: stderrURL.path, retentionFailure: retentionFailure)
+      }
+      throw OpenROADProcessInteroperabilityError.runnerRefused(phase: phase, cause: error)
     } catch {
-      try write("", to: stdoutURL)
-      try write("", to: stderrURL)
       throw OpenROADProcessInteroperabilityError.processRunnerFailure(
-        phase: phase,
-        reason: error.localizedDescription,
-        stdoutPath: stdoutURL.path,
-        stderrPath: stderrURL.path
-      )
+        phase: phase, reason: error.localizedDescription,
+        stdoutPath: stdoutURL.path, stderrPath: stderrURL.path)
     }
   }
 
-  private func capturedOutput(
-    _ error: TimedProcessError
-  ) -> (standardOutput: String, standardError: String) {
-    switch error {
-    case .invalidConfiguration, .launchFailed:
-      return ("", "")
-    case .cancellationCheckFailed(_, _, let standardOutput, let standardError),
-         .cancelled(_, let standardOutput, let standardError),
-         .timedOut(_, _, let standardOutput, let standardError):
-      return (standardOutput, standardError)
+  private func retainFailureOutput(_ failure: TimedProcessFailure,
+    stdoutURL: URL, stderrURL: URL) -> String? {
+    var failures: [String] = []
+    do { try write(failure.standardOutputData, to: stdoutURL) }
+    catch { failures.append("stdout retention failed: \(error)") }
+    do { try write(failure.standardErrorData, to: stderrURL) }
+    catch { failures.append("stderr retention failed: \(error)") }
+    return failures.isEmpty ? nil : failures.joined(separator: "; ")
+  }
+
+  private func retainResult(_ result: TimedProcessResult, phase: String,
+    stdoutURL: URL, stderrURL: URL) throws {
+    var failures: [String] = []
+    do { try write(result.standardOutputData, to: stdoutURL) }
+    catch { failures.append("stdout: \(error)") }
+    do { try write(result.standardErrorData, to: stderrURL) }
+    catch { failures.append("stderr: \(error)") }
+    if !failures.isEmpty {
+      throw OpenROADProcessInteroperabilityError.resultRetentionFailed(phase: phase, result: result,
+        stdoutPath: stdoutURL.path, stderrPath: stderrURL.path, reason: failures.joined(separator: "; "))
     }
   }
 
-  private func parseVersion(
-    standardOutput: String,
-    standardError: String
-  ) throws -> String {
-    let observation = [standardOutput, standardError]
-      .joined(separator: "\n")
+  private func parseVersion(standardOutput: String, standardError: String) throws -> String {
+    let observation = [standardOutput, standardError].joined(separator: "\n")
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    guard observation.localizedCaseInsensitiveContains("OpenROAD") else {
+    guard let line = observation.split(whereSeparator: \.isNewline).first else {
       throw OpenROADProcessInteroperabilityError.unexpectedToolIdentity(observation)
     }
-    guard let firstLine = observation.split(whereSeparator: \.isNewline).first else {
+    let version = String(line).trimmingCharacters(in: .whitespaces)
+    // Official release builds emit v2.0-<revision-count>-g<commit> without a tool-name prefix.
+    let releaseVersion = version.range(of: #"^v?[0-9]+\.[0-9]+(-[0-9]+-g[0-9a-f]+)?$"#,
+      options: .regularExpression) != nil
+    guard releaseVersion || version.hasPrefix("OpenROAD ") else {
       throw OpenROADProcessInteroperabilityError.unexpectedToolIdentity(observation)
     }
-    return String(firstLine).trimmingCharacters(in: .whitespaces)
+    return version
   }
 
   private func makeToolIdentity(version: String) throws -> ProducerIdentity {
@@ -413,12 +450,20 @@ public struct OpenROADProcessExecutor: OpenROADProcessExecuting {
 
   private func write(_ value: String, to url: URL) throws {
     do {
-      try Data(value.utf8).write(to: url, options: .atomic)
+      try write(Data(value.utf8), to: url)
     } catch {
       throw OpenROADProcessInteroperabilityError.fileSystemFailure(
         path: url.path,
         reason: error.localizedDescription
       )
+    }
+  }
+
+  private func write(_ value: Data, to url: URL) throws {
+    do { try value.write(to: url, options: .atomic) }
+    catch {
+      throw OpenROADProcessInteroperabilityError.fileSystemFailure(
+        path: url.path, reason: error.localizedDescription)
     }
   }
 
