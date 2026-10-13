@@ -1,5 +1,6 @@
 import CircuiteFoundation
 import LogicIR
+import LogicDesignSerialization
 
 public struct XLSIRImport: Sendable, Hashable, Codable {
   public let inputRevision: DesignRevisionReference?

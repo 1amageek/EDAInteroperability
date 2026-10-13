@@ -1,4 +1,5 @@
 import LogicIR
+import LogicDesignSerialization
 
 enum XLSOpcodeMapping {
   static func canonicalKind(for opcode: String) -> LogicDataflowOperationKind? {

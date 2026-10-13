@@ -30,9 +30,9 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/1amageek/CircuiteFoundation.git", revision: "ae88104c556f5802819713ed741f5b2fffffc2d9"),
-    .package(url: "https://github.com/1amageek/LogicDesign.git", revision: "d13cebf1454e124a352f87186a22a70ef47d99a5"),
+    .package(url: "https://github.com/1amageek/LogicDesign.git", revision: "46b75742992299b370cb7db742a579d4f21e9863"),
     .package(url: "https://github.com/1amageek/DesignDatabase.git", revision: "11df4ff7d905d642b5935defb3bc1fbcfefda038"),
-    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "45859bc097100eb9a64bfea1d91b7efb10a09d66"),
+    .package(url: "https://github.com/1amageek/PhysicalDesignEngine.git", revision: "60eab47f40f9b03f6cd123dbd9bd6410f74ad170"),
     releasedDependency(
       named: "SignoffToolSupport",
       exactVersion: "26.812.0"
@@ -62,6 +62,7 @@ let package = Package(
         ),
         .product(name: "CircuiteFoundationCrypto", package: "CircuiteFoundation"),
         .product(name: "LogicIR", package: "LogicDesign"),
+        .product(name: "LogicDesignSerialization", package: "LogicDesign"),
       ]
     ),
     .target(

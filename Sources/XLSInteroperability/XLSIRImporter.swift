@@ -3,6 +3,7 @@ import CircuiteFoundationCrypto
 import CircuiteFoundationFoundation
 import Foundation
 import LogicIR
+import LogicDesignSerialization
 
 public struct XLSIRImporter: XLSIRImporting {
   private let validator: any LogicDataflowValidating
