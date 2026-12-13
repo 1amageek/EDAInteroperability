@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-Parent: [LSI](../DESIGN.md). This host package exposes standard interchange mappings, compatibility identity bindings and optional external process execution. Native domain packages remain canonical owners. Numerical/tool qualification belongs to Stage IV and ToolQualification.
+Parent: [LSI](../../DESIGN.md). This host package exposes standard interchange mappings, compatibility identity bindings and optional external process execution. Native domain packages remain canonical owners. Numerical/tool qualification belongs to Stage IV and ToolQualification.
 
 Children: [XLS](Sources/XLSInteroperability/DESIGN.md), [OpenDB mapping](Sources/OpenDBInteroperability/DESIGN.md), [compatibility schema](Sources/OpenDBDesignDatabaseSchema/DESIGN.md), [compatibility runtime](Sources/OpenDBDesignDatabaseRuntimeAdapter/DESIGN.md), [DEF mapping](Sources/OpenROADInteroperability/DESIGN.md), [process execution](Sources/OpenROADProcessInteroperability/DESIGN.md), [canonical DEF composition](Sources/OpenROADDesignDatabaseInteroperability/DESIGN.md), [CLI](Sources/EDAInteroperabilityCLI/DESIGN.md).
 
@@ -14,13 +14,13 @@ The package owns external spelling, explicit semantic-loss reports and raw execu
 
 | Design | Relationship | Contract used | Caution |
 |---|---|---|---|
-| [SignoffToolSupport](../SignoffToolSupport/DESIGN.md) | depends on | TimedProcessRunning, concrete control, failure/cleanup ownership | Caller budgets; process groups do not establish container/daemon lifetime |
-| [DesignDatabase](../DesignDatabase/DESIGN.md) | depends on | Exact snapshots, immutable plans, submit/status/close | One database, exact base, candidate only |
+| [SignoffToolSupport](../../Foundation/SignoffToolSupport/DESIGN.md) | depends on | TimedProcessRunning, concrete control, failure/cleanup ownership | Caller budgets; process groups do not establish container/daemon lifetime |
+| [DesignDatabase](../../Foundation/DesignDatabase/DESIGN.md) | depends on | Exact snapshots, immutable plans, submit/status/close | One database, exact base, candidate only |
 | [Physical integration](../PhysicalDesignDatabaseIntegration/DESIGN.md) | depends on | Physical state, plan compiler, runtime validator and reader | Same-base gate/PDK/library bindings; no invented geometry/layers/masters |
 | [Logic integration](../LogicDesignDatabaseIntegration/DESIGN.md) | depends on | CLI runtime contribution registration | Dataflow is not an existing persisted facet |
 | [PDK integration](../PDKDesignDatabaseIntegration/DESIGN.md) | depends on | CLI runtime contribution registration | Content and qualified rules remain lower-owned |
 | [Library integration](../StandardCellLibraryDesignDatabaseIntegration/DESIGN.md) | depends on | CLI runtime contribution registration | Actual master authority remains lower-owned |
-| [CircuiteFoundation](../CircuiteFoundation/DESIGN.md) | depends on | Artifact identity, digest, loss and provenance values | Content identity is separate from availability |
+| [CircuiteFoundation](../../Foundation/CircuiteFoundation/DESIGN.md) | depends on | Artifact identity, digest, loss and provenance values | Content identity is separate from availability |
 
 ## Architecture
 

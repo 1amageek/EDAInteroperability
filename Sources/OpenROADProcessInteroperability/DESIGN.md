@@ -13,7 +13,7 @@ Consumes Explicit OpenROAD request, atomic run leaf, raw stdout/stderr and proce
 | Design | Relationship | Contract used | Caution |
 |---|---|---|---|
 | [Package](../../DESIGN.md) | parent | Exact identity, loss, authority and qualification boundaries | Preserve native canonical ownership |
-| [SignoffToolSupport](../../../SignoffToolSupport/DESIGN.md) | depends on | Owned runner/control/failure/cleanup | Caller supplies budgets and finishes pending cleanup |
+| [SignoffToolSupport](../../../../Foundation/SignoffToolSupport/DESIGN.md) | depends on | Owned runner/control/failure/cleanup | Caller supplies budgets and finishes pending cleanup |
 | [DEF mapping](../OpenROADInteroperability/DESIGN.md) | depends on | Strict reimport | Process success cannot replace semantic validation |
 | [CLI](../EDAInteroperabilityCLI/DESIGN.md) | used by | Scoped process command | Launcher runtime identity is separate from wrapper digest |
 

@@ -13,7 +13,7 @@ Consumes PhysicalDesignCore parser/writer and per-item semantic-loss report. No 
 | Design | Relationship | Contract used | Caution |
 |---|---|---|---|
 | [Package](../../DESIGN.md) | parent | Exact identity, loss, authority and qualification boundaries | Preserve native canonical ownership |
-| [PhysicalDesignCore](../../../PhysicalDesignEngine/Sources/PhysicalDesignCore/DESIGN.md) | depends on | DEF parser/writer and snapshot values | Grammar remains lower-owned; raw input is passed unchanged |
+| [PhysicalDesignCore](../../../../Products/PhysicalDesignEngine/Sources/PhysicalDesignCore/DESIGN.md) | depends on | DEF parser/writer and snapshot values | Grammar remains lower-owned; raw input is passed unchanged |
 | [Canonical composition](../OpenROADDesignDatabaseInteroperability/DESIGN.md) | used by | Strict DEF mapping | Existing Physical runtime owns domain validation |
 
 ## Architecture

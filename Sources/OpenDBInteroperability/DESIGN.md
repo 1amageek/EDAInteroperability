@@ -13,7 +13,7 @@ Consumes Exact reference snapshot, object/property/relation mapping and import p
 | Design | Relationship | Contract used | Caution |
 |---|---|---|---|
 | [Package](../../DESIGN.md) | parent | Exact identity, loss, authority and qualification boundaries | Preserve native canonical ownership |
-| [DesignDatabaseCore](../../../DesignDatabase/Sources/DesignDatabaseCore/DESIGN.md) | depends on | Reference snapshot and transaction APIs | This mapping is not the canonical runtime publication path |
+| [DesignDatabaseCore](../../../../Foundation/DesignDatabase/DESIGN.md) | depends on | Reference snapshot and transaction APIs | This mapping is not the canonical runtime publication path |
 
 ## Architecture
 

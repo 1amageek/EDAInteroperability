@@ -14,7 +14,7 @@ Consumes Existing Physical schema plan/runtime and exact database snapshots. One
 |---|---|---|---|
 | [Package](../../DESIGN.md) | parent | Exact identity, loss, authority and qualification boundaries | Preserve native canonical ownership |
 | [Physical integration](../../../PhysicalDesignDatabaseIntegration/DESIGN.md) | depends on | State, plan compiler, runtime validator and reader | Exact same-base bindings and candidate-only publication |
-| [DesignDatabase](../../../DesignDatabase/DESIGN.md) | depends on | Snapshot, submit and close | Borrowed handle ownership remains with caller |
+| [DesignDatabase](../../../../Foundation/DesignDatabase/DESIGN.md) | depends on | Snapshot, submit and close | Borrowed handle ownership remains with caller |
 | [CLI](../EDAInteroperabilityCLI/DESIGN.md) | used by | Prepare/publish/read | Capture preserves known receipt after failure |
 
 ## Architecture
