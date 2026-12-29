@@ -3,6 +3,14 @@
 `EDAInteroperability` contains optional, explicit adapters between LSI canonical models and external EDA
 ecosystems. It does not define canonical design state and no canonical package depends on it.
 
+## Responsibility
+
+| EDAInteroperability owns | EDAInteroperability does not own |
+|---|---|
+| Explicit XLS, OpenDB, and OpenROAD compatibility mappings | Canonical logic, physical, PDK, or database state |
+| External identity/loss reporting and oracle/benchmark process adapters | Primary design algorithms or implicit external authority |
+| Compatibility-only database metadata for source-scope/OID bindings | Direct canonical revision mutation or release policy |
+
 ```mermaid
 flowchart BT
   XLS["XLSInteroperability"] --> Logic["LogicIR"]
